@@ -27,6 +27,18 @@ app.use(cors({
 
 app.use(express.json());
 
+// Make sure MongoDB is connected before any route runs.
+// On Vercel, startServer() is never called, so without this the
+// queries buffer and fail with "buffering timed out after 10000ms".
+app.use(async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (error) {
+        res.status(500).json({ message: "Database connection failed: " + error.message });
+    }
+});
+
 // API routes
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/users", require("./routes/userRoutes"));
