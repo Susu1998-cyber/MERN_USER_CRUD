@@ -15,7 +15,6 @@
 // module.exports = connectDB;
  
 
-
 const mongoose = require("mongoose");
 
 let cached = global.mongoose;
@@ -28,23 +27,29 @@ if (!cached) {
 }
 
 const connectDB = async () => {
-  if (cached.conn) {
+  if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn;
   }
 
   if (!cached.promise) {
+    console.log("Attempting MongoDB connection...");
+
     cached.promise = mongoose.connect(process.env.MONGO_URI, {
-      serverSelectionTimeoutMS: 10000
-    }).then((mongoose) => mongoose)
-      .catch((error) => {
-        cached.promise = null;
-        throw error;
-      });
+      serverSelectionTimeoutMS: 15000
+    })
+    .then((instance) => {
+      console.log("MongoDB connected successfully");
+      return instance;
+    })
+    .catch((error) => {
+      console.error("MongoDB connection error:", error.message);
+      cached.promise = null;
+      cached.conn = null;
+      throw error;
+    });
   }
 
   cached.conn = await cached.promise;
-
-  console.log("MongoDB connected successfully");
 
   return cached.conn;
 };
